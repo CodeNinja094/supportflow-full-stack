@@ -1,15 +1,20 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import { createBrowserRouter, Navigate, RouterProvider } from "react-router-dom"
-import Dashboard from './pages/common/dashboard';
-import NewTicket from './pages/user/newTicket';
-import TktDetails from './pages/common/ticketDetails';
+import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createBrowserRouter,
+  Navigate,
+  RouterProvider,
+} from "react-router-dom";
+import Dashboard from "./pages/common/dashboard";
+import NewTicket from "./pages/user/newTicket";
+import TktDetails from "./pages/common/ticketDetails";
 import { Toaster } from "react-hot-toast";
-import NotFound from './pages/common/notFound';
-import UnderProcess from './pages/common/underDevelope';
-import Auth from './pages/common/auth';
-import fetchApi from './lib/api';
-import { useNavigate } from 'react-router-dom';
-import Profile from './pages/common/Profile';
+import NotFound from "./pages/common/notFound";
+import UnderProcess from "./pages/common/underDevelope";
+import Auth from "./pages/common/auth";
+import fetchApi from "./lib/api";
+import { useNavigate } from "react-router-dom";
+import Profile from "./pages/common/Profile";
+import { socket } from "./lib/socket";
 
 export const ProfileContext = createContext(null);
 
@@ -27,7 +32,7 @@ function PublicRoutes({ child }) {
   const { profile } = useContext(ProfileContext);
 
   if (profile) {
-    return <Navigate to="/dashboard" replace />
+    return <Navigate to="/dashboard" replace />;
   } else {
     return child;
   }
@@ -40,7 +45,7 @@ function CustomerOnlyRoutes({ child }) {
     return <Navigate to="/auth" replace />;
   } else {
     if (profile.role !== "customer") {
-      return <Navigate to="/*" replace />
+      return <Navigate to="/*" replace />;
     } else {
       return child;
     }
@@ -49,45 +54,44 @@ function CustomerOnlyRoutes({ child }) {
 
 const route = createBrowserRouter([
   {
-    path: '/',
-    element: <Navigate to="/dashboard" replace />
+    path: "/",
+    element: <Navigate to="/dashboard" replace />,
   },
   {
-    path: '/auth',
-    element: <PublicRoutes child={<Auth />} />
+    path: "/auth",
+    element: <PublicRoutes child={<Auth />} />,
   },
   {
-    path: '/dashboard',
-    element: <ProtectedRoutes child={<Dashboard />} />
+    path: "/dashboard",
+    element: <ProtectedRoutes child={<Dashboard />} />,
   },
   {
-    path: '/profile',
-    element: <ProtectedRoutes child={<Profile />} />
+    path: "/profile",
+    element: <ProtectedRoutes child={<Profile />} />,
   },
   {
-    path: '/tickets/new',
-    element: <CustomerOnlyRoutes child={<NewTicket />} />
+    path: "/tickets/new",
+    element: <CustomerOnlyRoutes child={<NewTicket />} />,
   },
   {
-    path: '/tickets/:id',
-    element: <ProtectedRoutes child={<TktDetails />} />
+    path: "/tickets/:id",
+    element: <ProtectedRoutes child={<TktDetails />} />,
   },
   {
     path: "/analytics",
-    element: <ProtectedRoutes child={<UnderProcess />} />
+    element: <ProtectedRoutes child={<UnderProcess />} />,
   },
   {
     path: "/settings",
-    element: <ProtectedRoutes child={<UnderProcess />} />
+    element: <ProtectedRoutes child={<UnderProcess />} />,
   },
   {
-    path: '*',
-    element: <ProtectedRoutes child={<NotFound />} />
-  }
-])
+    path: "*",
+    element: <ProtectedRoutes child={<NotFound />} />,
+  },
+]);
 
 function App() {
-
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -106,6 +110,29 @@ function App() {
     getProfile();
   }, []);
 
+  useEffect(() => {
+    if (loading || !profile) return;
+
+    const onConnect = () => {
+      // console.log("Connected to socket");
+    };
+
+    const onDisconnect = () => {
+      // console.log("Socket disconnected");
+    };
+
+    socket.on("connect", onConnect);
+    socket.on("disconnect", onDisconnect);
+
+    socket.connect();
+
+    return () => {
+      socket.off("connect", onConnect);
+      socket.off("disconnect", onDisconnect);
+      socket.disconnect();
+    };
+  }, [loading, profile]);
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -114,10 +141,9 @@ function App() {
     );
   }
 
-
   return (
     <>
-      <ProfileContext.Provider value={{ profile, setProfile }} >
+      <ProfileContext.Provider value={{ profile, setProfile }}>
         <Toaster
           position="top-center"
           toastOptions={{
@@ -149,7 +175,7 @@ function App() {
         <RouterProvider router={route} />
       </ProfileContext.Provider>
     </>
-  )
+  );
 }
 
-export default App
+export default App;

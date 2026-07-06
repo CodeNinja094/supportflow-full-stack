@@ -17,7 +17,6 @@ export default function TktDetails() {
     const { id } = useParams();
     const [loading, setLoading] = useState(true);
     const [showSidebar, setShowSidebar] = useState(false);
-    const [messages, setMessages] = useState([]);
     const [deleteTkt, setDeleteTkt] = useState(false);
     const [targetTkt, setTargetTkt] = useState({});
 
@@ -100,7 +99,7 @@ export default function TktDetails() {
                         </div>
 
                         <div className="lg:col-span-1 w-full lg:sticky lg:top-6">
-                            <ChatSec id={id} messages={messages} setMessages={setMessages} />
+                            <ChatSec id={id} />
                         </div>
 
                     </div>
